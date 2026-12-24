@@ -1,0 +1,96 @@
+amusing - Feature Overview
+
+amusing is a local desktop music player for Linux. It focuses on a fast, simple,
+offline library experience with a dark terminal-inspired interface.
+
+Library
+- Add one or more local music folders as sources.
+- Scans sources in the background and remembers them between launches.
+- Builds a local music library from your files.
+- Reads track metadata such as title, artist, album, album artist, genre, year,
+  track/disc number, and duration.
+- Supports common audio formats including MP3, FLAC, M4A/AAC, Ogg Vorbis, Opus,
+  WAV, and WMA.
+- Uses mutagen for tags, with an ffprobe fallback for containers that need it.
+- Caches metadata, durations, artwork, thumbnails, and waveforms under
+  ~/.cache/amusing for faster startup after the first scan.
+- Detects changed files and refreshes them when rescanning.
+- Rescan action available from Settings.
+
+Browsing and organization
+- Library view shows all tracks in a sortable table.
+- Track rows show artwork, title, artist, album, and duration.
+- Album and Artist views group the library for browsing.
+- Album/artist drill-down lets you open a group and go back to the full view.
+- Favorites view shows tracks you marked as favorites.
+- Search/filter box narrows the current collection.
+- Empty/no-match states are shown clearly in the collection view.
+- Sidebar navigation for Library, Albums, Artists, Favorites, Settings, and
+  playlists.
+- Sidebar can be collapsed/expanded.
+
+Playback
+- Play tracks by double-clicking a row or pressing Enter.
+- Play All and Shuffle controls for the current collection.
+- Standard transport controls: previous, play/pause, next.
+- Seek by clicking or dragging the waveform/progress area.
+- Volume control with mute-friendly slider behavior.
+- Shuffle mode (on/off).
+- Repeat modes: off, repeat all, repeat one.
+- Shows current track title, artist, artwork, elapsed time, and total duration.
+- Opening audio files from the command line plays them.
+- Ctrl+O opens files to play as an ad-hoc queue without adding them to the
+  library.
+- Drag and drop audio files into the window to play them.
+
+Waveform and artwork
+- Waveform seek bar shows track peaks for visual navigation.
+- Waveforms are generated in the background and cached.
+- Embedded cover art is extracted and shown as thumbnails and player artwork.
+
+Playlists
+- Create and manage playlists from the sidebar.
+- Manual playlists: add or remove specific tracks.
+- Smart playlists: built from rules/filters based on track metadata.
+- Random playlists: generate a random selection of tracks.
+- Folder playlists: play tracks from a chosen folder.
+- Playlist contents can be opened and played like other collections.
+
+Favorites
+- Mark or unmark the current track as a favorite from the player bar.
+- Favorites are saved in config and available in the Favorites view.
+
+Settings and customization
+- Manage music source folders (add/remove).
+- Change the accent color used for highlights, buttons, waveform, and focus.
+- Manual library rescan.
+- Settings are saved locally in the user config.
+
+Desktop integration
+- MPRIS2 support on the Linux session D-Bus.
+- Appears in desktop media dashboards/panels (GNOME, KDE, Waybar/Quickshell
+  widgets, etc.) as a controllable media player.
+- Exposes track metadata: title, artist, album, length, playback position, and
+  playback status.
+- Exposes album artwork to compatible dashboards.
+- Supports desktop/media controls: play, pause, play/pause, stop, next,
+  previous, seek, set position, open URI, volume, shuffle, and repeat.
+- Raise and quit can be triggered through MPRIS where supported.
+- Includes a desktop entry (amusing.desktop) and app icons for menu integration.
+
+Keyboard shortcuts
+- Space: play/pause
+- Ctrl+O: open audio files
+- Left Arrow: seek backward 5 seconds
+- Right Arrow: seek forward 5 seconds
+- Up/Down Arrow: change volume
+- Ctrl+F: focus search
+- Esc: clear/leave search (context dependent)
+- Enter: play selected track
+
+Data and privacy
+- Fully local/offline: no account, streaming, scrobbling, or network access.
+- Config is stored in ~/.config/amusing/config.json.
+- Cache is stored in ~/.cache/amusing/.
+- If D-Bus/MPRIS is unavailable, the app still runs normally without desktop
+  media integration.

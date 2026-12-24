@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Name=amusing
+GenericName=Music Player
+Comment=Local music library and player
+Exec=/home/miko/amusing/.venv/bin/python /home/miko/amusing/main.py %F
+TryExec=/home/miko/amusing/.venv/bin/python
+Icon=/home/miko/amusing/assets/amusing.png
+Terminal=false
+Categories=AudioVideo;Audio;Player;
+MimeType=audio/mpeg;audio/flac;audio/x-flac;audio/mp4;audio/ogg;audio/opus;audio/wav;audio/x-wav;audio/x-ms-wma;
+Keywords=music;audio;player;library;local;
+StartupWMClass=amusing
+SingleMainWindow=true

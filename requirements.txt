@@ -1,0 +1,5 @@
+PySide6>=6.7
+pydub>=0.25
+mutagen>=1.47
+numpy>=1.26
+audioop-lts>=0.2; python_version >= "3.13"
