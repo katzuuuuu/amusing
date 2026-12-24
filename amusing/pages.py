@@ -14,6 +14,7 @@ from PySide6.QtWidgets import (
     QFrame,
     QGridLayout,
     QHBoxLayout,
+    QInputDialog,
     QLabel,
     QLineEdit,
     QListWidget,
@@ -215,13 +216,18 @@ class CollectionPage(QWidget):
         painter = QPainter(self)
         width = self.width()
         top = QLinearGradient(0, 0, width * 0.72, 190)
-        top.setColorAt(0.0, QColor(66, 107, 255, 22))
-        top.setColorAt(0.55, QColor(73, 54, 184, 8))
-        top.setColorAt(1.0, QColor(5, 5, 9, 0))
+        c0 = QColor(theme.ACCENT); c0.setAlpha(22)
+        c1 = QColor(theme.INDIGO); c1.setAlpha(8)
+        c2 = QColor(theme.BG); c2.setAlpha(0)
+        top.setColorAt(0.0, c0)
+        top.setColorAt(0.55, c1)
+        top.setColorAt(1.0, c2)
         painter.fillRect(QRectF(0, 0, width, 190), top)
         right = QLinearGradient(width, 0, width * 0.55, 225)
-        right.setColorAt(0.0, QColor(135, 75, 255, 15))
-        right.setColorAt(1.0, QColor(5, 5, 9, 0))
+        r0 = QColor(theme.VIOLET); r0.setAlpha(15)
+        r1 = QColor(theme.BG); r1.setAlpha(0)
+        right.setColorAt(0.0, r0)
+        right.setColorAt(1.0, r1)
         painter.fillRect(QRectF(0, 0, width, 225), right)
         painter.end()
 
@@ -400,6 +406,8 @@ class CollectionPage(QWidget):
 
     def refresh_accent(self) -> None:
         self.table.refresh_accent()
+        if hasattr(self.table, "refresh_theme"):
+            self.table.refresh_theme()
 
     def _on_row_menu(self, row: int, position) -> None:
         track = self.table.track_at(row)
@@ -426,6 +434,9 @@ class SettingsPage(QWidget):
     closeToTrayChanged = Signal(bool)
     discordRpcChanged = Signal(bool)
     discordRpcClientIdChanged = Signal(str)
+    saveThemeRequested = Signal(str)
+    applyThemeRequested = Signal(str)
+    deleteThemeRequested = Signal(str)
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
@@ -467,19 +478,39 @@ class SettingsPage(QWidget):
         intro.setObjectName("pageSubtitle")
         layout.addWidget(intro)
 
-        # Appearance card
-        appearance_card = self._card()
-        appearance_layout = appearance_card.layout()
-        appearance_heading = QLabel("ACCENT SIGNAL")
-        appearance_heading.setObjectName("cardTitle")
-        appearance_description = QLabel(
-            "Used for highlights, the play control, the waveform and the current "
-            "track. Pick a color or paste a hex code."
+        # Theming card
+        theming_card = self._card()
+        theming_layout = theming_card.layout()
+        theming_heading = QLabel("THEMING")
+        theming_heading.setObjectName("cardTitle")
+        theming_description = QLabel(
+            "Accent colors and background image. Pick a preset, choose a custom color, "
+            "or save/load a named theme (colors + background)."
         )
-        appearance_description.setObjectName("cardBody")
-        appearance_description.setWordWrap(True)
-        appearance_layout.addWidget(appearance_heading)
-        appearance_layout.addWidget(appearance_description)
+        theming_description.setObjectName("cardBody")
+        theming_description.setWordWrap(True)
+        theming_layout.addWidget(theming_heading)
+        theming_layout.addWidget(theming_description)
+
+        accent_label = QLabel("ACCENT")
+        accent_label.setObjectName("sectionTitle")
+        theming_layout.addWidget(accent_label)
+
+        preset_row = QHBoxLayout()
+        preset_row.setSpacing(8)
+        self.accent_presets: list[tuple[str, str, QPushButton]] = []
+        for name, value in theme.ACCENT_PRESETS:
+            button = QPushButton(name)
+            button.setObjectName("ghostSmall")
+            button.setCursor(Qt.CursorShape.PointingHandCursor)
+            button.setToolTip(value)
+            button.clicked.connect(
+                lambda _checked=False, accent=value: self._commit_accent(accent)
+            )
+            preset_row.addWidget(button)
+            self.accent_presets.append((name, value.upper(), button))
+        preset_row.addStretch(1)
+        theming_layout.addLayout(preset_row)
 
         accent_row = QHBoxLayout()
         accent_row.setSpacing(8)
@@ -503,23 +534,11 @@ class SettingsPage(QWidget):
         accent_row.addWidget(self.accent_edit)
         accent_row.addWidget(self.accent_apply)
         accent_row.addStretch(1)
-        appearance_layout.addLayout(accent_row)
-        layout.addWidget(appearance_card)
-        self.set_accent(theme.ACCENT)
+        theming_layout.addLayout(accent_row)
 
-        # Background image card
-        background_card = self._card()
-        bg_layout = background_card.layout()
-        bg_heading = QLabel("BACKGROUND IMAGE")
-        bg_heading.setObjectName("cardTitle")
-        bg_description = QLabel(
-            "Optional player background. The image is scaled to cover the window and "
-            "dimmed so text and controls stay readable."
-        )
-        bg_description.setObjectName("cardBody")
-        bg_description.setWordWrap(True)
-        bg_layout.addWidget(bg_heading)
-        bg_layout.addWidget(bg_description)
+        bg_label = QLabel("BACKGROUND")
+        bg_label.setObjectName("sectionTitle")
+        theming_layout.addWidget(bg_label)
 
         path_row = QHBoxLayout()
         path_row.setSpacing(8)
@@ -537,7 +556,7 @@ class SettingsPage(QWidget):
         path_row.addWidget(self.bg_path_label, 1)
         path_row.addWidget(self.choose_bg_button)
         path_row.addWidget(self.clear_bg_button)
-        bg_layout.addLayout(path_row)
+        theming_layout.addLayout(path_row)
 
         toggle_row = QHBoxLayout()
         toggle_row.setSpacing(12)
@@ -546,7 +565,7 @@ class SettingsPage(QWidget):
         self.bg_enabled.toggled.connect(self.backgroundEnabledChanged)
         toggle_row.addWidget(self.bg_enabled)
         toggle_row.addStretch(1)
-        bg_layout.addLayout(toggle_row)
+        theming_layout.addLayout(toggle_row)
 
         opacity_row = QHBoxLayout()
         opacity_row.setSpacing(10)
@@ -563,13 +582,48 @@ class SettingsPage(QWidget):
         opacity_row.addWidget(opacity_label)
         opacity_row.addWidget(self.bg_opacity, 1)
         opacity_row.addWidget(self.bg_opacity_value)
-        bg_layout.addLayout(opacity_row)
+        theming_layout.addLayout(opacity_row)
 
         self.bg_status = QLabel("")
         self.bg_status.setObjectName("pageNote")
         self.bg_status.setVisible(False)
-        bg_layout.addWidget(self.bg_status)
-        layout.addWidget(background_card)
+        theming_layout.addWidget(self.bg_status)
+
+        saved_label = QLabel("SAVED THEMES")
+        saved_label.setObjectName("sectionTitle")
+        theming_layout.addWidget(saved_label)
+
+        saved_row = QHBoxLayout()
+        saved_row.setSpacing(8)
+        self.theme_preset_combo = QComboBox()
+        self.theme_preset_combo.setMinimumWidth(220)
+        self.save_theme_button = QPushButton("SAVE THEME")
+        self.save_theme_button.setObjectName("ghostSmall")
+        self.save_theme_button.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.save_theme_button.clicked.connect(self._save_theme_clicked)
+        self.apply_theme_button = QPushButton("APPLY")
+        self.apply_theme_button.setObjectName("ghostSmall")
+        self.apply_theme_button.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.apply_theme_button.clicked.connect(self._apply_theme_clicked)
+        self.delete_theme_button = QPushButton("DELETE")
+        self.delete_theme_button.setObjectName("ghostSmall")
+        self.delete_theme_button.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.delete_theme_button.clicked.connect(self._delete_theme_clicked)
+        saved_row.addWidget(self.theme_preset_combo, 1)
+        saved_row.addWidget(self.save_theme_button)
+        saved_row.addWidget(self.apply_theme_button)
+        saved_row.addWidget(self.delete_theme_button)
+        theming_layout.addLayout(saved_row)
+
+        self.theme_status = QLabel("")
+        self.theme_status.setObjectName("pageNote")
+        self.theme_status.setVisible(False)
+        theming_layout.addWidget(self.theme_status)
+
+        layout.addWidget(theming_card)
+        self.set_accent(theme.ACCENT)
+
+
 
         # Sources card
         sources_card = self._card()
@@ -774,6 +828,48 @@ class SettingsPage(QWidget):
         return card
 
     # -- updates -------------------------------------------------------------
+    def _save_theme_clicked(self) -> None:
+        name, ok = QInputDialog.getText(self, "Save theme", "Theme name:")
+        if not ok:
+            return
+        name = (name or "").strip()
+        if not name:
+            self.set_theme_status("THEME NAME REQUIRED")
+            return
+        self.saveThemeRequested.emit(name)
+
+    def _apply_theme_clicked(self) -> None:
+        name = str(self.theme_preset_combo.currentData() or "").strip()
+        if not name:
+            self.set_theme_status("NO SAVED THEME SELECTED")
+            return
+        self.applyThemeRequested.emit(name)
+
+    def _delete_theme_clicked(self) -> None:
+        name = str(self.theme_preset_combo.currentData() or "").strip()
+        if not name:
+            self.set_theme_status("NO SAVED THEME SELECTED")
+            return
+        self.deleteThemeRequested.emit(name)
+
+    def set_theme_presets(self, names: list[str], current: str = "") -> None:
+        self.theme_preset_combo.blockSignals(True)
+        self.theme_preset_combo.clear()
+        for name in names:
+            self.theme_preset_combo.addItem(name, name)
+        if current:
+            idx = self.theme_preset_combo.findData(current)
+            if idx >= 0:
+                self.theme_preset_combo.setCurrentIndex(idx)
+        self.theme_preset_combo.blockSignals(False)
+        has = self.theme_preset_combo.count() > 0
+        self.apply_theme_button.setEnabled(has)
+        self.delete_theme_button.setEnabled(has)
+
+    def set_theme_status(self, text: str) -> None:
+        self.theme_status.setText(text)
+        self.theme_status.setVisible(bool(text))
+
     def set_accent(self, value: str) -> None:
         accent = theme.normalize_hex(value) or theme.DEFAULT_ACCENT
         self.accent_edit.blockSignals(True)
@@ -790,6 +886,14 @@ class SettingsPage(QWidget):
             f"border-color: {theme.TEXT};"
             "}"
         )
+        for _name, value, button in getattr(self, "accent_presets", []):
+            active = value == accent.upper()
+            if active:
+                button.setStyleSheet(
+                    f"QPushButton#ghostSmall {{ color: {theme.TEXT}; border-color: {accent}; }}"
+                )
+            else:
+                button.setStyleSheet("")
 
     def _set_accent_invalid(self, invalid: bool) -> None:
         self.accent_edit.setProperty("invalid", invalid)

@@ -89,15 +89,19 @@ class CoverArt(QWidget):
             painter.fillRect(QRectF(0, 0, width, height), shade)
         else:
             gradient = QLinearGradient(0, 0, width, height)
-            gradient.setColorAt(0.0, QColor("#11152E"))
-            gradient.setColorAt(0.55, QColor("#0A0C1C"))
-            gradient.setColorAt(1.0, QColor("#170F2C"))
+            gradient.setColorAt(0.0, QColor(theme.PANEL_ALT))
+            gradient.setColorAt(0.55, QColor(theme.PANEL))
+            gradient.setColorAt(1.0, QColor(theme.VIOLET_TINT))
             painter.fillRect(QRectF(0, 0, width, height), gradient)
-            painter.setPen(QPen(QColor(66, 107, 255, 28), 1))
+            grid = QColor(theme.ACCENT)
+            grid.setAlpha(28)
+            painter.setPen(QPen(grid, 1))
             for step in range(1, 4):
                 y = height * step / 4
                 painter.drawLine(QPointF(0, y), QPointF(width, y))
-            painter.setPen(QPen(QColor(135, 75, 255, 24), 1))
+            grid2 = QColor(theme.VIOLET)
+            grid2.setAlpha(24)
+            painter.setPen(QPen(grid2, 1))
             painter.drawLine(QPointF(width * 0.5, 0), QPointF(width * 0.5, height))
             font = QFont(theme.FONT_FAMILY)
             font.setPixelSize(max(9, int(width * 0.15)))
@@ -110,7 +114,7 @@ class CoverArt(QWidget):
                 "◇",
             )
 
-        painter.setPen(QPen(QColor("#222647"), 1))
+        painter.setPen(QPen(QColor(theme.CHROME), 1))
         painter.setBrush(Qt.BrushStyle.NoBrush)
         painter.drawRect(frame)
 
@@ -168,8 +172,8 @@ class PlayButton(QAbstractButton):
 
         gradient = QLinearGradient(rect.topLeft(), rect.bottomRight())
         if not self.isEnabled():
-            gradient.setColorAt(0.0, QColor("#1A1D35"))
-            gradient.setColorAt(1.0, QColor("#14162A"))
+            gradient.setColorAt(0.0, QColor(theme.PANEL_ALT))
+            gradient.setColorAt(1.0, QColor(theme.PANEL))
         elif self._hover:
             gradient.setColorAt(0.0, QColor(theme.ACCENT_HOVER))
             gradient.setColorAt(1.0, QColor(theme.VIOLET_HOVER))
@@ -181,7 +185,7 @@ class PlayButton(QAbstractButton):
         painter.drawRect(rect)
 
         painter.setPen(Qt.PenStyle.NoPen)
-        icon = QColor("#F5F7FF") if self.isEnabled() else QColor(theme.FAINT)
+        icon = QColor(theme.ON_ACCENT) if self.isEnabled() else QColor(theme.FAINT)
         painter.setBrush(icon)
         if self._playing:
             bar_width = side * 0.13
@@ -239,8 +243,11 @@ class IconButton(QAbstractButton):
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
 
         if self._hover and self.isEnabled():
-            painter.setPen(QPen(QColor(38, 43, 82), 1))
-            painter.setBrush(QColor(11, 14, 33, 210))
+            pen = QColor(theme.CHROME)
+            bg = QColor(theme.SURFACE_RAISED)
+            bg.setAlpha(220)
+            painter.setPen(QPen(pen, 1))
+            painter.setBrush(bg)
             painter.drawRect(QRectF(0.5, 0.5, self.width() - 1, self.height() - 1))
 
         if not self.isEnabled():
@@ -250,7 +257,7 @@ class IconButton(QAbstractButton):
         elif self._hover:
             color = QColor(theme.TEXT)
         else:
-            color = QColor("#9EA2BE")
+            color = QColor(theme.MUTED)
 
         side = min(self.width(), self.height())
         scale = side / 24.0

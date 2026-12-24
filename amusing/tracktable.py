@@ -40,10 +40,10 @@ def _placeholder_icon() -> QIcon:
     painter = QPainter(pixmap)
     painter.setRenderHint(QPainter.RenderHint.Antialiasing)
     gradient = QLinearGradient(0, 0, THUMB_ICON, THUMB_ICON)
-    gradient.setColorAt(0.0, QColor("#12162F"))
-    gradient.setColorAt(1.0, QColor("#0B0D1D"))
+    gradient.setColorAt(0.0, QColor(theme.PANEL_ALT))
+    gradient.setColorAt(1.0, QColor(theme.PANEL))
     painter.fillRect(QRectF(0, 0, THUMB_ICON, THUMB_ICON), gradient)
-    painter.setPen(QPen(QColor("#262B4C"), 1))
+    painter.setPen(QPen(QColor(theme.CHROME_STRONG), 1))
     painter.setBrush(Qt.BrushStyle.NoBrush)
     painter.drawRect(QRectF(0.5, 0.5, THUMB_ICON - 1, THUMB_ICON - 1))
     font = QFont(theme.FONT_FAMILY)
@@ -68,7 +68,7 @@ def _square_icon(image: QImage) -> QIcon:
     square.fill(Qt.GlobalColor.transparent)
     painter = QPainter(square)
     painter.drawPixmap(0, 0, pixmap)
-    painter.setPen(QPen(QColor("#252A4B"), 1))
+    painter.setPen(QPen(QColor(theme.CHROME_STRONG), 1))
     painter.drawRect(QRectF(0.5, 0.5, THUMB_ICON - 1, THUMB_ICON - 1))
     painter.end()
     return QIcon(square)
@@ -76,10 +76,6 @@ def _square_icon(image: QImage) -> QIcon:
 
 class _TrackDelegate(QStyledItemDelegate):
     """Paints sharp, atmospheric rows with distinct playing and selection states."""
-
-    SEPARATOR = QColor("#111327")
-    HOVER = QColor("#0A0D1D")
-    ALT = QColor("#070811")
 
     def __init__(self, table: "TrackTable") -> None:
         super().__init__(table)
@@ -93,26 +89,41 @@ class _TrackDelegate(QStyledItemDelegate):
         playing = row in self._table.playing_rows()
         hovered = row == self._table.hovered_row()
 
+        accent = QColor(theme.ACCENT)
+        indigo = QColor(theme.INDIGO)
+        violet = QColor(theme.VIOLET)
+
         if selected or playing:
+            # Opaque base so the style's default selection color never bleeds through.
+            base = QColor(theme.SELECTION_BG) if selected else QColor(theme.SURFACE_RAISED)
+            painter.fillRect(rect, base)
             gradient = QLinearGradient(0, 0, self._table.viewport().width(), 0)
             if selected:
-                gradient.setColorAt(0.0, QColor("#121A42"))
-                gradient.setColorAt(0.55, QColor("#141538"))
-                gradient.setColorAt(1.0, QColor("#1C1036"))
+                # Neutral selection (no blue wash on any theme).
+                c0 = QColor(theme.TEXT); c0.setAlpha(16)
+                c1 = QColor(theme.TEXT); c1.setAlpha(5)
+                c2 = QColor(theme.TEXT); c2.setAlpha(0)
+                gradient.setColorAt(0.0, c0)
+                gradient.setColorAt(0.35, c1)
+                gradient.setColorAt(1.0, c2)
             else:
-                gradient.setColorAt(0.0, QColor("#0B1030"))
-                gradient.setColorAt(1.0, QColor("#130C25"))
+                c0 = QColor(accent); c0.setAlpha(26)
+                c1 = QColor(violet); c1.setAlpha(18)
+                gradient.setColorAt(0.0, c0)
+                gradient.setColorAt(1.0, c1)
             painter.fillRect(rect, gradient)
         elif hovered:
-            painter.fillRect(rect, self.HOVER)
+            painter.fillRect(rect, QColor(theme.ROW_HOVER))
         elif row % 2 == 1:
-            painter.fillRect(rect, self.ALT)
+            painter.fillRect(rect, QColor(theme.ROW_ALT))
 
         if index.column() == 0 and (selected or playing):
-            bar = QColor(theme.ACCENT) if selected else QColor(theme.VIOLET)
+            bar = accent if selected else violet
             painter.fillRect(QRectF(rect.left(), rect.top(), 2, rect.height()), bar)
 
-        painter.setPen(self.SEPARATOR)
+        sep = QColor(theme.BORDER_SOFT)
+        sep.setAlpha(200)
+        painter.setPen(sep)
         painter.drawLine(rect.left(), rect.bottom(), rect.right(), rect.bottom())
 
         if index.column() == 0:
@@ -125,7 +136,13 @@ class _TrackDelegate(QStyledItemDelegate):
         else:
             text = str(index.data(Qt.ItemDataRole.DisplayRole) or "")
             brush = index.data(Qt.ItemDataRole.ForegroundRole)
-            color = brush.color() if isinstance(brush, QBrush) else QColor(theme.TEXT)
+            base_color = brush.color() if isinstance(brush, QBrush) else QColor(theme.TEXT)
+            if selected:
+                color = QColor(theme.TEXT)
+            elif playing:
+                color = QColor(theme.ACCENT)
+            else:
+                color = base_color
             font = QFont(option.font)
             if index.column() == 1:
                 font.setWeight(QFont.Weight.DemiBold)
@@ -187,6 +204,12 @@ class TrackTable(QTableWidget):
         self.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.setVerticalScrollMode(QAbstractItemView.ScrollMode.ScrollPerPixel)
 
+        pal = self.palette()
+        pal.setColor(pal.ColorRole.Highlight, QColor(0, 0, 0, 0))
+        pal.setColor(pal.ColorRole.HighlightedText, QColor(theme.TEXT))
+        self.setPalette(pal)
+        self.viewport().setPalette(pal)
+
         header = self.horizontalHeader()
         header.setHighlightSections(False)
         header.setDefaultAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
@@ -243,15 +266,15 @@ class TrackTable(QTableWidget):
             title.setForeground(QColor(theme.TEXT))
 
             artist = QTableWidgetItem(track.display_artist)
-            artist.setForeground(QColor("#9C9FBC"))
+            artist.setForeground(QColor(theme.TEXT_DIM))
 
             album = QTableWidgetItem(track.album or "—")
-            album.setForeground(QColor("#70738F"))
+            album.setForeground(QColor(theme.FAINT))
 
             duration = QTableWidgetItem(
                 format_duration(track.duration_ms) if track.duration_ms else "—"
             )
-            duration.setForeground(QColor("#8E91AE"))
+            duration.setForeground(QColor(theme.MUTED))
             duration.setTextAlignment(
                 Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter
             )
@@ -293,6 +316,14 @@ class TrackTable(QTableWidget):
 
     def playing_rows(self) -> list[int]:
         return self._playing_rows
+
+    def refresh_theme(self) -> None:
+        pal = self.palette()
+        pal.setColor(pal.ColorRole.Highlight, QColor(0, 0, 0, 0))
+        pal.setColor(pal.ColorRole.HighlightedText, QColor(theme.TEXT))
+        self.setPalette(pal)
+        self.viewport().setPalette(pal)
+        self.viewport().update()
 
     def hovered_row(self) -> int:
         return self._hover_row

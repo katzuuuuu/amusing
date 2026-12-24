@@ -107,6 +107,7 @@ class Store:
             "closeToTray": True,
             "discordRpc": False,
             "discordRpcClientId": "",
+            "themePresets": [],
         }
         self.load()
 
@@ -185,6 +186,25 @@ class Store:
         if isinstance(cid, str):
             self.settings["discordRpcClientId"] = cid.strip()
 
+        presets = settings.get("themePresets")
+        if isinstance(presets, list):
+            cleaned = []
+            for item in presets:
+                if not isinstance(item, dict):
+                    continue
+                name = str(item.get("name") or "").strip()
+                if not name:
+                    continue
+                accent = str(item.get("accent") or "#426BFF")
+                cleaned.append({
+                    "name": name,
+                    "accent": accent,
+                    "backgroundImage": str(item.get("backgroundImage") or ""),
+                    "backgroundEnabled": bool(item.get("backgroundEnabled", False)),
+                    "backgroundOpacity": max(0, min(90, int(item.get("backgroundOpacity", 35) or 0))),
+                })
+            self.settings["themePresets"] = cleaned[:30]
+
     def save(self) -> None:
         payload = {
             "version": 1,
@@ -201,6 +221,43 @@ class Store:
             pass
 
     # -- sources -------------------------------------------------------------
+    # -- theme presets -------------------------------------------------------
+    def theme_presets(self) -> list[dict]:
+        presets = self.settings.get("themePresets")
+        return list(presets) if isinstance(presets, list) else []
+
+    def save_theme_preset(self, name: str) -> dict:
+        name = str(name or "").strip()
+        preset = {
+            "name": name,
+            "accent": str(self.settings.get("accent") or "#426BFF"),
+            "backgroundImage": str(self.settings.get("backgroundImage") or ""),
+            "backgroundEnabled": bool(self.settings.get("backgroundEnabled", False)),
+            "backgroundOpacity": max(0, min(90, int(self.settings.get("backgroundOpacity", 35) or 0))),
+        }
+        presets = [p for p in self.theme_presets() if str(p.get("name", "")).strip().lower() != name.lower()]
+        presets.insert(0, preset)
+        self.settings["themePresets"] = presets[:30]
+        self.save()
+        return preset
+
+    def get_theme_preset(self, name: str) -> dict | None:
+        needle = str(name or "").strip().lower()
+        for preset in self.theme_presets():
+            if str(preset.get("name", "")).strip().lower() == needle:
+                return dict(preset)
+        return None
+
+    def delete_theme_preset(self, name: str) -> bool:
+        needle = str(name or "").strip().lower()
+        presets = self.theme_presets()
+        kept = [p for p in presets if str(p.get("name", "")).strip().lower() != needle]
+        if len(kept) == len(presets):
+            return False
+        self.settings["themePresets"] = kept
+        self.save()
+        return True
+
     def add_source(self, path: str) -> bool:
         path = str(Path(path).expanduser().resolve())
         if path in self.sources:

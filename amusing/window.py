@@ -92,12 +92,18 @@ COLLAPSED_WIDTH = 78
 COVER_SIZE = 50
 ROW_HEIGHT = 48
 ROW_THUMB = 34
-TILE_TINTS = {
-    "manual": ("#151A42", "#0A0D1D"),
-    "smart": ("#1D1746", "#0B0B1B"),
-    "random": ("#101D46", "#090D1D"),
-    "folder": ("#241245", "#0D091C"),
-}
+def _tile_tints(kind: str) -> tuple[str, str]:
+    # Derive tile tints from current theme accent so presets stay coherent.
+    accent = theme.ACCENT
+    if kind == "manual":
+        return theme._mix(accent, theme.BG, 0.86), theme._mix(accent, theme.BG, 0.94)
+    if kind == "smart":
+        return theme._mix(theme.VIOLET, theme.BG, 0.84), theme._mix(accent, theme.BG, 0.94)
+    if kind == "random":
+        return theme._mix(theme.INDIGO, theme.BG, 0.84), theme._mix(accent, theme.BG, 0.94)
+    if kind == "folder":
+        return theme._mix(theme.VIOLET, theme.BG, 0.80), theme._mix(theme.BG, "#000000", 0.20)
+    return theme.PANEL_ALT, theme.PANEL
 KIND_LABELS = {
     "manual": "PLAYLIST",
     "smart": "SMART",
@@ -134,7 +140,7 @@ def _paint_cover(
     if pixmap is not None and not pixmap.isNull():
         painter.drawPixmap(rect.toRect(), pixmap)
     else:
-        start, end = TILE_TINTS.get(playlist.kind, (theme.PANEL_ALT, "#141419"))
+        start, end = _tile_tints(playlist.kind)
         gradient = QLinearGradient(rect.topLeft(), rect.bottomRight())
         gradient.setColorAt(0.0, QColor(start))
         gradient.setColorAt(1.0, QColor(end))
@@ -149,10 +155,10 @@ def _paint_cover(
         font.setWeight(QFont.Weight.DemiBold)
         font.setLetterSpacing(QFont.SpacingType.AbsoluteSpacing, 1)
         painter.setFont(font)
-        painter.setPen(QColor("#A6AACB"))
+        painter.setPen(QColor(theme.TEXT_DIM))
         painter.drawText(rect, Qt.AlignmentFlag.AlignCenter, _initials(playlist.name))
     painter.restore()
-    painter.setPen(QPen(QColor("#24294A"), 1))
+    painter.setPen(QPen(QColor(theme.CHROME), 1))
     painter.setBrush(Qt.BrushStyle.NoBrush)
     painter.drawRect(rect.adjusted(0.5, 0.5, -0.5, -0.5))
 
@@ -207,7 +213,7 @@ class SidebarToggle(QAbstractButton):
     def paintEvent(self, event) -> None:
         painter = QPainter(self)
         if self._hover:
-            painter.fillRect(self.rect(), QColor("#0D1024"))
+            painter.fillRect(self.rect(), QColor(theme.PANEL))
         color = QColor(theme.TEXT) if self._hover else QColor(theme.MUTED)
         painter.setPen(QPen(color, 1.4))
         painter.setBrush(Qt.BrushStyle.NoBrush)
@@ -311,14 +317,14 @@ class SidebarNavButton(QAbstractButton):
             painter.fillRect(rect, gradient)
             painter.fillRect(QRectF(0, 0, 2, self.height()), QColor(theme.ACCENT))
         elif self._hover:
-            painter.fillRect(rect, QColor("#0A0D1D"))
+            painter.fillRect(rect, QColor(theme.ROW_HOVER))
 
         if self.isChecked():
             color = QColor(theme.TEXT)
         elif self._hover:
             color = QColor(theme.TEXT)
         else:
-            color = QColor("#858AA8")
+            color = QColor(theme.MUTED)
 
         if self.compact:
             glyph = QRectF((self.width() - 15) / 2, (self.height() - 15) / 2, 15, 15)
@@ -418,7 +424,7 @@ class PlaylistCover(QAbstractButton):
             painter.setBrush(Qt.BrushStyle.NoBrush)
             painter.drawRect(QRectF(0.6, 0.6, width - 1.2, height - 1.2))
         elif self._hover:
-            painter.setPen(QPen(QColor("#343B6A"), 1.0))
+            painter.setPen(QPen(QColor(theme.CHROME_STRONG), 1.0))
             painter.setBrush(Qt.BrushStyle.NoBrush)
             painter.drawRect(QRectF(0.5, 0.5, width - 1, height - 1))
 
@@ -483,7 +489,7 @@ class PlaylistRow(QAbstractButton):
             painter.fillRect(outer, gradient)
             painter.fillRect(QRectF(0, outer.top(), 2, outer.height()), QColor(theme.ACCENT))
         elif self._hover:
-            painter.fillRect(outer, QColor("#0A0D1D"))
+            painter.fillRect(outer, QColor(theme.ROW_HOVER))
 
         thumb = QRectF(8, 7, ROW_THUMB, ROW_THUMB)
         pixmap = self._custom if self._custom is not None else self._fallback
@@ -495,7 +501,7 @@ class PlaylistRow(QAbstractButton):
         font.setPixelSize(11)
         font.setLetterSpacing(QFont.SpacingType.AbsoluteSpacing, 0.6)
         painter.setFont(font)
-        painter.setPen(QColor(theme.TEXT) if self.isChecked() else QColor("#B8BCD4"))
+        painter.setPen(QColor(theme.TEXT) if self.isChecked() else QColor(theme.TEXT_SUBTLE))
         name = QFontMetrics(font).elidedText(
             self.playlist.name, Qt.TextElideMode.ElideRight, max(10, available)
         )
@@ -979,22 +985,30 @@ class Backdrop(QWidget):
             dim.setAlpha(max(0, min(255, int(self._image_opacity * 2.55))))
             painter.fillRect(self.rect(), dim)
 
-        blue = QRadialGradient(width * 0.72, -height * 0.10, width * 0.72)
-        blue.setColorAt(0.0, QColor(66, 107, 255, 44))
-        blue.setColorAt(0.45, QColor(73, 54, 184, 18))
-        blue.setColorAt(1.0, QColor(5, 5, 9, 0))
-        painter.fillRect(self.rect(), blue)
+        accent_glow = QRadialGradient(width * 0.72, -height * 0.10, width * 0.72)
+        c = QColor(theme.ACCENT); c.setAlpha(44)
+        c_mid = QColor(theme.INDIGO); c_mid.setAlpha(18)
+        c_end = QColor(theme.BG); c_end.setAlpha(0)
+        accent_glow.setColorAt(0.0, c)
+        accent_glow.setColorAt(0.45, c_mid)
+        accent_glow.setColorAt(1.0, c_end)
+        painter.fillRect(self.rect(), accent_glow)
 
         violet = QRadialGradient(width * 0.08, height * 0.92, width * 0.58)
-        violet.setColorAt(0.0, QColor(135, 75, 255, 30))
-        violet.setColorAt(0.55, QColor(73, 54, 184, 10))
-        violet.setColorAt(1.0, QColor(5, 5, 9, 0))
+        v = QColor(theme.VIOLET); v.setAlpha(30)
+        v_mid = QColor(theme.INDIGO); v_mid.setAlpha(10)
+        v_end = QColor(theme.BG); v_end.setAlpha(0)
+        violet.setColorAt(0.0, v)
+        violet.setColorAt(0.55, v_mid)
+        violet.setColorAt(1.0, v_end)
         painter.fillRect(self.rect(), violet)
 
         scan = QLinearGradient(0, 0, 0, height)
-        scan.setColorAt(0.0, QColor(9, 10, 20, 0))
-        scan.setColorAt(0.78, QColor(9, 10, 20, 0))
-        scan.setColorAt(1.0, QColor(9, 10, 20, 140))
+        top = QColor(theme.SECONDARY); top.setAlpha(0)
+        bot = QColor(theme.BG); bot.setAlpha(140)
+        scan.setColorAt(0.0, top)
+        scan.setColorAt(0.78, top)
+        scan.setColorAt(1.0, bot)
         painter.fillRect(self.rect(), scan)
         painter.end()
 
@@ -1153,6 +1167,9 @@ class MainWindow(QMainWindow):
         self.settings_page.closeToTrayChanged.connect(self._set_close_to_tray)
         self.settings_page.discordRpcChanged.connect(self._set_discord_rpc_enabled)
         self.settings_page.discordRpcClientIdChanged.connect(self._set_discord_rpc_client_id)
+        self.settings_page.saveThemeRequested.connect(self._save_theme_preset)
+        self.settings_page.applyThemeRequested.connect(self._apply_theme_preset)
+        self.settings_page.deleteThemeRequested.connect(self._delete_theme_preset)
 
         self.scanner.progress.connect(self._on_scan_progress)
         self.scanner.finished.connect(self._on_scan_finished)
@@ -1325,6 +1342,7 @@ class MainWindow(QMainWindow):
             bool(self.store.settings.get("discordRpc", False)),
             str(self.store.settings.get("discordRpcClientId") or ""),
         )
+        self._refresh_theme_presets()
         self._sync_cache_build_ui()
         self._sync_background_settings()
 
@@ -1416,6 +1434,9 @@ class MainWindow(QMainWindow):
         self.sidebar.refresh_accent()
         self.collection_page.refresh_accent()
         self.settings_page.set_accent(normalized)
+        # Keep table selection/placeholder colors in sync with the active theme.
+        if hasattr(self.collection_page, "table") and hasattr(self.collection_page.table, "refresh_theme"):
+            self.collection_page.table.refresh_theme()
 
     def _cache_size_text(self) -> str:
         return human_size(_directory_size(WAVEFORM_DIR) + _directory_size(THUMB_DIR))
@@ -2659,13 +2680,18 @@ class MainWindow(QMainWindow):
         self.hide()
         self._sync_tray_state()
 
-    def _show_from_tray(self) -> None:
+    def show_from_tray(self) -> None:
+        """Public helper used by single-instance activation."""
         self._tray_hidden = False
-        self.show()
+        self.showNormal()
         self.setWindowState((self.windowState() & ~Qt.WindowState.WindowMinimized) | Qt.WindowState.WindowActive)
+        self.show()
         self.raise_()
         self.activateWindow()
         self._sync_tray_state()
+
+    def _show_from_tray(self) -> None:
+        self.show_from_tray()
 
     def _sync_tray_state(self) -> None:
         if self._tray_icon is None:
@@ -2712,6 +2738,47 @@ class MainWindow(QMainWindow):
             rpc.set_client_id(client_id)
             rpc.set_enabled(was_enabled)
             self._sync_discord_rpc(force=True)
+
+    def _refresh_theme_presets(self, current: str = "") -> None:
+        names = [str(p.get("name", "")) for p in self.store.theme_presets() if str(p.get("name", "")).strip()]
+        self.settings_page.set_theme_presets(names, current=current)
+
+    def _save_theme_preset(self, name: str) -> None:
+        name = str(name or "").strip()
+        if not name:
+            self.settings_page.set_theme_status("THEME NAME REQUIRED")
+            return
+        preset = self.store.save_theme_preset(name)
+        self._refresh_theme_presets(current=str(preset.get("name", "")))
+        self.settings_page.set_theme_status(f"SAVED THEME // {preset.get('name', name)}")
+
+    def _apply_theme_preset(self, name: str) -> None:
+        preset = self.store.get_theme_preset(name)
+        if preset is None:
+            self.settings_page.set_theme_status("THEME NOT FOUND")
+            return
+        accent = theme.normalize_hex(str(preset.get("accent") or theme.ACCENT)) or theme.ACCENT
+        self.store.settings["accent"] = accent
+        self.store.settings["backgroundImage"] = str(preset.get("backgroundImage") or "")
+        self.store.settings["backgroundEnabled"] = bool(preset.get("backgroundEnabled", False))
+        try:
+            self.store.settings["backgroundOpacity"] = max(0, min(90, int(preset.get("backgroundOpacity", 35))))
+        except Exception:
+            self.store.settings["backgroundOpacity"] = 35
+        self.store.save()
+
+        self._on_accent_change(accent)
+        self._sync_background_settings()
+        self._refresh_theme_presets(current=str(preset.get("name", "")))
+        self.settings_page.set_theme_status(f"APPLIED THEME // {preset.get('name', name)}")
+
+    def _delete_theme_preset(self, name: str) -> None:
+        name = str(name or "").strip()
+        if not self.store.delete_theme_preset(name):
+            self.settings_page.set_theme_status("THEME NOT FOUND")
+            return
+        self._refresh_theme_presets()
+        self.settings_page.set_theme_status(f"DELETED THEME // {name}")
 
     def _sync_discord_rpc(self, force: bool = False) -> None:
         rpc = getattr(self, "discord_rpc", None)

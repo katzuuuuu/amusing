@@ -204,7 +204,9 @@ class WaveformSeekBar(QWidget):
         half_max = max(1.0, (height - pad * 2) / 2)
         played_x = self._progress * width
 
-        painter.setPen(QPen(QColor("#151830"), 1))
+        guide = QColor(theme.CHROME)
+        guide.setAlpha(120)
+        painter.setPen(QPen(guide, 1))
         painter.drawLine(0, int(middle), width, int(middle))
 
         step = 3
@@ -212,8 +214,8 @@ class WaveformSeekBar(QWidget):
         count = self._peaks.size
 
         if count == 0:
-            unplayed = QColor(theme.ACCENT)
-            unplayed.setAlpha(48)
+            unplayed = QColor(theme.TEXT)
+            unplayed.setAlpha(28)
             for x in range(0, width, step):
                 wave = 0.15 + 0.12 * math.sin(x * 0.06) + 0.07 * math.sin(x * 0.19)
                 half = max(1.0, wave * half_max)
@@ -240,8 +242,10 @@ class WaveformSeekBar(QWidget):
                 round(a.blue() + (b.blue() - a.blue()) * ratio),
             )
 
-        unplayed = QColor("#1B1E38")
-        hover = QColor("#D9DEFF")
+        unplayed = QColor(theme.CHROME_STRONG)
+        unplayed.setAlpha(110)
+        hover = QColor(theme.TEXT)
+        hover.setAlpha(210)
 
         # Soft bloom under the played section, then crisp bars on top.
         for x in range(0, width, step):
@@ -274,7 +278,7 @@ class WaveformSeekBar(QWidget):
             painter.fillRect(QRectF(x, middle - half, bar_width, half * 2), color)
 
         if 0 < played_x < width:
-            head = QColor("#C9D4FF")
+            head = QColor(theme.ACCENT_HOVER)
             glow = QColor(theme.ACCENT)
             glow.setAlpha(55)
             painter.setPen(QPen(glow, 4))
@@ -292,13 +296,15 @@ class WaveformSeekBar(QWidget):
             text_width = metrics.horizontalAdvance(text) + 14
             box_x = min(max(0.0, self._hover_x - text_width / 2), width - text_width)
             box = QRectF(box_x, 1, text_width, 17)
-            painter.setPen(QPen(QColor("#2E356A"), 1))
-            painter.setBrush(QColor("#090B19"))
+            painter.setPen(QPen(QColor(theme.CHROME_STRONG), 1))
+            painter.setBrush(QColor(theme.PANEL))
             painter.drawRect(box)
-            painter.setPen(QColor("#D8DDF6"))
+            painter.setPen(QColor(theme.TEXT))
             painter.drawText(box, Qt.AlignmentFlag.AlignCenter, text)
 
-            painter.setPen(QPen(QColor(200, 208, 255, 55), 1))
+            line = QColor(theme.ACCENT)
+            line.setAlpha(80)
+            painter.setPen(QPen(line, 1))
             painter.drawLine(int(self._hover_x), 4, int(self._hover_x), height - 4)
 
         painter.end()

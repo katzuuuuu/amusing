@@ -149,20 +149,26 @@ class VolumeSlider(QWidget):
         right = self.width() - self._right
         handle_x = self._x_for(self._value)
 
+        family = theme.current_family()
+        chrome = QColor(family.get("chrome", theme.BORDER))
+        chrome_strong = QColor(family.get("chrome_strong", theme.BORDER))
+
         if self._hover or self._dragging:
-            painter.setPen(QPen(QColor("#222647"), 1))
-            painter.setBrush(QColor(9, 11, 27, 140))
+            painter.setPen(QPen(chrome, 1))
+            bg = QColor(theme.PANEL)
+            bg.setAlpha(160)
+            painter.setBrush(bg)
             painter.drawRect(QRectF(0.5, 0.5, self.width() - 1, self.height() - 1))
 
         icon_color = QColor(theme.ACCENT) if self._hover else QColor(theme.MUTED)
         self._paint_speaker(painter, icon_color)
 
-        painter.setPen(QPen(QColor("#23284A"), 1))
+        painter.setPen(QPen(chrome_strong, 1))
         painter.drawLine(QPointF(left, track_y + 0.5), QPointF(right, track_y + 0.5))
 
         for ratio in (0.0, 0.25, 0.5, 0.75, 1.0):
             x = left + ratio * (right - left)
-            painter.setPen(QPen(QColor("#30365C"), 1))
+            painter.setPen(QPen(chrome, 1))
             painter.drawLine(QPointF(x, track_y - 3), QPointF(x, track_y + 3))
 
         if handle_x > left:
@@ -174,12 +180,16 @@ class VolumeSlider(QWidget):
         head = QColor(theme.ACCENT_HOVER) if self._hover else QColor(theme.ACCENT)
         painter.fillRect(QRectF(handle_x - 1.5, track_y - 6, 3, 12), head)
         if self._hover or self._dragging:
-            painter.setPen(QPen(QColor(233, 237, 255, 90), 1))
+            ring = QColor(theme.TEXT)
+            ring.setAlpha(90)
+            painter.setPen(QPen(ring, 1))
             painter.drawRect(QRectF(handle_x - 4.5, track_y - 9, 9, 18))
 
         if self._hover_value is not None:
             preview_x = self._x_for(self._hover_value)
-            painter.setPen(QPen(QColor(220, 225, 255, 55), 1))
+            preview = QColor(theme.TEXT)
+            preview.setAlpha(55)
+            painter.setPen(QPen(preview, 1))
             painter.drawLine(
                 QPointF(preview_x, track_y - 5),
                 QPointF(preview_x, track_y + 5),
@@ -353,22 +363,27 @@ class PlayerBar(QWidget):
         width = self.width()
         height = self.height()
         base = QLinearGradient(0, 0, 0, height)
-        base.setColorAt(0.0, QColor("#0A0C1D"))
-        base.setColorAt(0.55, QColor("#080A16"))
-        base.setColorAt(1.0, QColor("#060710"))
+        base.setColorAt(0.0, QColor(theme.PANEL_ALT))
+        base.setColorAt(0.55, QColor(theme.SECONDARY))
+        base.setColorAt(1.0, QColor(theme.BG))
         painter.fillRect(self.rect(), base)
 
-        blue = QRadialGradient(width * 0.28, 0, width * 0.52)
-        blue.setColorAt(0.0, QColor(66, 107, 255, 34))
-        blue.setColorAt(1.0, QColor(66, 107, 255, 0))
-        painter.fillRect(self.rect(), blue)
+        accent_glow = QRadialGradient(width * 0.28, 0, width * 0.52)
+        c = QColor(theme.ACCENT)
+        c.setAlpha(34)
+        accent_glow.setColorAt(0.0, c)
+        c2 = QColor(theme.ACCENT); c2.setAlpha(0)
+        accent_glow.setColorAt(1.0, c2)
+        painter.fillRect(self.rect(), accent_glow)
 
         violet = QRadialGradient(width * 0.78, 0, width * 0.42)
-        violet.setColorAt(0.0, QColor(135, 75, 255, 26))
-        violet.setColorAt(1.0, QColor(135, 75, 255, 0))
+        v = QColor(theme.VIOLET); v.setAlpha(26)
+        violet.setColorAt(0.0, v)
+        v2 = QColor(theme.VIOLET); v2.setAlpha(0)
+        violet.setColorAt(1.0, v2)
         painter.fillRect(self.rect(), violet)
 
-        painter.setPen(QPen(QColor("#1C2040"), 1))
+        painter.setPen(QPen(QColor(theme.BORDER), 1))
         painter.drawLine(0, 0, width, 0)
         accent = QColor(theme.ACCENT)
         accent.setAlpha(110)
